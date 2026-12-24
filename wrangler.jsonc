@@ -3,6 +3,9 @@
   "name": "squadlume",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-24",
+  "vars": {
+    "TWITCH_CLIENT_ID": "t5jnkojinm2l0uz9d4p4sz5jucgs2o"
+  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS"
