@@ -31,6 +31,21 @@ export default {
 
     if (url.pathname === '/api/twitch/status') return json({ connected: /squadlume_twitch_token=/.test(request.headers.get('cookie') || '') });
 
+    if (url.pathname === '/api/twitch/clip' && request.method === 'POST') {
+      const token = (request.headers.get('cookie') || '').match(/(?:^|; )squadlume_twitch_token=([^;]+)/)?.[1];
+      if (!token) return json({ error: 'Jelentkezz be Twitch-cel először.' }, 401);
+      const body = await request.json() as { vodId?: string; offset?: number; duration?: number; title?: string };
+      if (!body.vodId) return json({ error: 'Hiányzik a Twitch VOD azonosítója.' }, 400);
+      const headers = { Authorization: `Bearer ${token}`, 'Client-Id': env.TWITCH_CLIENT_ID || '' };
+      const vod = await fetch(`https://api.twitch.tv/helix/videos?id=${encodeURIComponent(body.vodId)}`, { headers });
+      const vodData = await vod.json() as { data?: Array<{ user_id: string }> };
+      const broadcasterId = vodData.data?.[0]?.user_id;
+      if (!broadcasterId) return json({ error: 'A VOD nem található vagy nincs hozzáférés.' }, 404);
+      const clip = await fetch('https://api.twitch.tv/helix/videos/clips', { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ broadcaster_id: broadcasterId, editor_id: broadcasterId, vod_id: body.vodId, vod_offset: Math.max(Number(body.offset) || 30, Number(body.duration) || 30), duration: Math.min(Math.max(Number(body.duration) || 30, 5), 60), title: body.title || 'SquadLume highlight' }) });
+      const result = await clip.json();
+      return json(result, clip.status);
+    }
+
     return env.ASSETS.fetch(request);
   }
 };
