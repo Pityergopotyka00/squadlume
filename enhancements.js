@@ -149,6 +149,16 @@
       try { parsed = new URL(value); } catch { notify('Érvényes YouTube- vagy Twitch-linket adj meg.'); return; }
       const allowed = ['youtube.com', 'youtu.be', 'www.youtube.com', 'twitch.tv', 'www.twitch.tv'];
       if (!allowed.includes(parsed.hostname.toLowerCase())) { notify('Most YouTube- és Twitch-linket támogatunk.'); return; }
+      if (parsed.hostname.toLowerCase().includes('twitch.tv')) {
+        const match = parsed.pathname.match(/\/videos\/(\d+)/);
+        if (!match) { notify('Twitch VOD-link kell, például twitch.tv/videos/123456789.'); return; }
+        const response = await fetch('/api/twitch/clip', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ vodId: match[1], offset: 60, duration: 30, title: 'SquadLume highlight' }) });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) { notify(result.error || 'Nem sikerült klipet készíteni.'); return; }
+        notify('A Twitch-klip elkészítése elindult.');
+        q('#modal').hidden = true;
+        return;
+      }
       const jobs = JSON.parse(localStorage.getItem('squadlume-clip-jobs') || '[]');
       jobs.unshift({ url: value, createdAt: new Date().toISOString(), status: 'elemzésre vár' });
       localStorage.setItem('squadlume-clip-jobs', JSON.stringify(jobs.slice(0, 10)));
