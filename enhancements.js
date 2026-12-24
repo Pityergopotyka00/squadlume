@@ -124,7 +124,7 @@
   q('.hero')?.insertAdjacentElement('afterend', studio);
 
   const templates = {
-    'Klipkészítő': ['Klipkészítő', 'Tölts fel egy klipet vagy írd be a játék nevét. Készítünk hozzá hookot, rövid címet és Shorts-leírást.', 'Klip elemzése'],
+    'Klipkészítő': ['Klipkészítő', 'Illeszd be a saját YouTube- vagy Twitch VOD-linkedet. A következő verzió ebből keresi meg a legerősebb jeleneteket.', 'Videó elemzésének indítása'],
     'Thumbnail-készítő': ['Thumbnail-készítő', 'Írd be a játékot, a jelenet hangulatát és a thumbnail szövegét. A Studio ebből ad egy kész vizuális tervet.', 'Terv készítése'],
     'Cím és hashtag': ['Cím + hashtag', 'Írd be a játékot és a videó témáját. Több kattintható címötletet és releváns hashtag-csomagot kapsz.', 'Címek generálása'],
     'Build-tervező': ['Build-tervező', 'Írd be a játékot, a szerepedet és a játékstílusodat. A Studio ad egy gyors, személyre szabható kiindulópontot.', 'Build készítése'],
@@ -144,6 +144,18 @@
   q('#run').addEventListener('click', () => {
     const value = q('#modalInput')?.value.trim();
     if (!value || !window.studioMode) return;
+    if (window.studioMode === 'Klipkészítő') {
+      let parsed;
+      try { parsed = new URL(value); } catch { notify('Érvényes YouTube- vagy Twitch-linket adj meg.'); return; }
+      const allowed = ['youtube.com', 'youtu.be', 'www.youtube.com', 'twitch.tv', 'www.twitch.tv'];
+      if (!allowed.includes(parsed.hostname.toLowerCase())) { notify('Most YouTube- és Twitch-linket támogatunk.'); return; }
+      const jobs = JSON.parse(localStorage.getItem('squadlume-clip-jobs') || '[]');
+      jobs.unshift({ url: value, createdAt: new Date().toISOString(), status: 'elemzésre vár' });
+      localStorage.setItem('squadlume-clip-jobs', JSON.stringify(jobs.slice(0, 10)));
+      notify('A videólink rögzítve. A klipkereső feldolgozásra vár.');
+      q('#modal').hidden = true;
+      return;
+    }
     const results = {
       'Klipkészítő': `Hook: „Ezt a hibát mindenki elköveti ${value} közben.”`,
       'Thumbnail-készítő': `Terv kész: nagy kontraszt, 3 szavas cím és a fő pillanat középen.`,
